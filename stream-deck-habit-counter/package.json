@@ -1,0 +1,20 @@
+{
+  "name": "habit-streak-counter",
+  "version": "1.0.0",
+  "description": "Stream Deck habit streak counter that logs to Google Sheets",
+  "scripts": {
+    "build": "node build.mjs",
+    "pack": "node build.mjs && streamdeck pack com.grth.habit-counter.sdPlugin -o dist --force",
+    "test": "node build.mjs && node test/mock.mjs",
+    "icons": "node make-icons.cjs"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.4"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.10.4",
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "type": "module"
+}

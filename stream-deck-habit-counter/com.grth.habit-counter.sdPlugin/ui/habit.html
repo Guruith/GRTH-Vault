@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+	body { font-family: -apple-system, "Segoe UI", sans-serif; font-size: 9pt; color: #d8d8d8; background: #2d2d2d; margin: 0; padding: 8px 12px; }
+	.row { display: flex; align-items: center; margin: 6px 0; }
+	.row label { width: 105px; flex: none; color: #a8a8a8; }
+	.row input { flex: 1; min-width: 0; background: #3d3d3d; color: #d8d8d8; border: 1px solid #555; border-radius: 3px; padding: 4px 6px; font-size: 9pt; }
+	button { background: #3d3d3d; color: #d8d8d8; border: 1px solid #555; border-radius: 3px; padding: 4px 10px; cursor: pointer; }
+	.hint { color: #8a8a8a; font-size: 8pt; margin: 2px 0 8px 105px; line-height: 1.35; }
+	h4 { margin: 14px 0 4px; color: #bbb; font-weight: 600; }
+	#result { margin-left: 8px; }
+</style>
+</head>
+<body>
+	<h4>This button</h4>
+	<div class="row"><label for="habit">Habit</label><input id="habit" placeholder="Nicotine" maxlength="14" /></div>
+	<div class="row"><label for="startDate">Day 0 was</label><input id="startDate" type="date" /></div>
+	<div class="hint">Already quit before installing this? Pick the date you quit and the count will catch up.</div>
+	<div class="row"><label for="holdSeconds">Hold to reset (s)</label><input id="holdSeconds" type="number" min="1" max="10" step="0.5" /></div>
+	<div class="row"><label for="best">Best streak</label><input id="best" type="number" min="0" /></div>
+
+	<h4>Google Sheets (shared by all buttons)</h4>
+	<div class="row"><label for="webAppUrl">Web app URL</label><input id="webAppUrl" placeholder="https://script.google.com/macros/s/…/exec" /></div>
+	<div class="row"><label></label><button id="test">Test connection</button><span id="result"></span></div>
+	<div class="hint" id="queued"></div>
+
+<script>
+	let ws, uuid, settings = {}, globals = {};
+	const $ = (id) => document.getElementById(id);
+	const send = (event, payload) => ws.send(JSON.stringify({ event, context: uuid, payload }));
+
+	function fill() {
+		$("habit").value = settings.habit || "";
+		$("startDate").value = settings.startDate || "";
+		$("holdSeconds").value = settings.holdSeconds || 2;
+		$("best").value = settings.best ?? 0;
+		$("webAppUrl").value = globals.webAppUrl || "";
+		const q = (globals.queue || []).length;
+		$("queued").textContent = q ? `${q} entr${q === 1 ? "y is" : "ies are"} waiting to upload — they'll send once the sheet is reachable.` : "";
+	}
+
+	function saveSettings() {
+		settings = {
+			...settings,
+			habit: $("habit").value.trim() || "Habit",
+			startDate: $("startDate").value || settings.startDate,
+			holdSeconds: Number($("holdSeconds").value) || 2,
+			best: Number($("best").value) || 0,
+		};
+		send("setSettings", settings);
+	}
+
+	function saveGlobals() {
+		globals = { ...globals, webAppUrl: $("webAppUrl").value.trim() };
+		send("setGlobalSettings", globals);
+	}
+
+	["habit", "startDate", "holdSeconds", "best"].forEach((id) => $(id).addEventListener("change", saveSettings));
+	$("webAppUrl").addEventListener("change", saveGlobals);
+	$("test").addEventListener("click", () => {
+		saveGlobals();
+		$("result").textContent = "Testing…";
+		ws.send(JSON.stringify({ event: "sendToPlugin", action: "com.grth.habit-counter.streak", context: uuid, payload: { cmd: "test" } }));
+	});
+
+	// Called by Stream Deck when the panel opens.
+	function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+		uuid = inUUID;
+		settings = JSON.parse(actionInfo).payload.settings || {};
+		ws = new WebSocket(`ws://127.0.0.1:${port}`);
+		ws.onopen = () => {
+			ws.send(JSON.stringify({ event: registerEvent, uuid }));
+			ws.send(JSON.stringify({ event: "getGlobalSettings", context: uuid }));
+			fill();
+		};
+		ws.onmessage = (msg) => {
+			const data = JSON.parse(msg.data);
+			if (data.event === "didReceiveSettings") { settings = data.payload.settings; fill(); }
+			if (data.event === "didReceiveGlobalSettings") { globals = data.payload.settings || {}; fill(); }
+			if (data.event === "sendToPropertyInspector" && data.payload.testResult) $("result").textContent = data.payload.testResult;
+		};
+	}
+</script>
+</body>
+</html>

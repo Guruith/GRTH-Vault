@@ -1,0 +1,3 @@
+node_modules/
+com.grth.habit-counter.sdPlugin/logs/
+test/*.svg

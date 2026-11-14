@@ -1,0 +1,50 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "Habit Streak Counter",
+	"Version": "1.0.0.0",
+	"Author": "GRTH",
+	"Description": "Counts the days since you quit a habit. Tap to check in, hold to reset to Day 0. Every event is logged to Google Sheets.",
+	"UUID": "com.grth.habit-counter",
+	"Category": "Habit Streak Counter",
+	"CategoryIcon": "imgs/category",
+	"Icon": "imgs/plugin",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 2,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		},
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "enabled"
+	},
+	"Actions": [
+		{
+			"Name": "Habit Streak",
+			"UUID": "com.grth.habit-counter.streak",
+			"Icon": "imgs/action",
+			"Tooltip": "Tap to check in, hold to reset to Day 0",
+			"PropertyInspectorPath": "ui/habit.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/key",
+					"TitleAlignment": "bottom",
+					"ShowTitle": false
+				}
+			]
+		}
+	]
+}
